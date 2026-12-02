@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>Instagram Story</title>
+  <style>
+    :root {
+      {% if theme == 'modern_dark' %}
+      --bg: radial-gradient(circle at 80% 18%, #1e3a5f 0%, #0b1120 62%, #060913 100%);
+      --accent: #f59e0b;
+      --text: #f8fafc;
+      --card: rgba(255, 255, 255, 0.08);
+      {% elif theme == 'clean_minimal' %}
+      --bg: linear-gradient(165deg, #272220 0%, #171412 100%);
+      --accent: #c2593f;
+      --text: #faf8f5;
+      --card: rgba(255, 255, 255, 0.09);
+      {% else %}
+      --bg: radial-gradient(circle at 85% 15%, #194d3b 0%, #0d2820 58%, #071712 100%);
+      --accent: #c8a253;
+      --text: #f8f5ee;
+      --card: rgba(255, 255, 255, 0.08);
+      {% endif %}
+      --font-display: 'Playfair Display', 'Georgia', serif;
+      --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      font-family: var(--font-sans);
+    }
+
+    .story {
+      width: 1080px;
+      height: 1920px;
+      padding: 110px 76px 120px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .badge {
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .center {
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    .title {
+      font-family: var(--font-display);
+      font-size: 72px;
+      line-height: 1.14;
+      font-weight: 700;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .item {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-left: 6px solid var(--accent);
+      border-radius: 20px;
+      padding: 28px 32px;
+      font-size: 28px;
+      line-height: 1.38;
+      font-weight: 600;
+    }
+
+    .cta-bar {
+      background: var(--accent);
+      color: #0e1914;
+      border-radius: 24px;
+      padding: 32px 38px;
+      font-size: 30px;
+      font-weight: 800;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="story">
+    <header class="header">
+      <div class="brand">{{ brand.handle }}</div>
+      <div class="badge">{{ story_slide.kicker }}</div>
+    </header>
+
+    <main class="center">
+      <h1 class="title">{{ story_slide.headline }}</h1>
+      <div class="list">
+        {% for item in story_slide.highlights %}
+        <div class="item">{{ item }}</div>
+        {% endfor %}
+      </div>
+    </main>
+
+    <div class="cta-bar">{{ story_slide.cta }}</div>
+  </div>
+</body>
+</html>

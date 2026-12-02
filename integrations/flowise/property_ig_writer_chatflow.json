@@ -1,0 +1,203 @@
+{
+  "nodes": [
+    {
+      "id": "stickyNote_0",
+      "position": { "x": 100, "y": 40 },
+      "type": "customNode",
+      "data": {
+        "id": "stickyNote_0",
+        "label": "Alur Penulis Carousel IG Properti",
+        "version": 1,
+        "name": "stickyNote",
+        "type": "StickyNote",
+        "baseClasses": ["StickyNote"],
+        "category": "Utilities",
+        "description": "Catatan alur kerja chatflow",
+        "inputParams": [
+          { "label": "", "name": "note", "type": "string", "rows": 4 }
+        ],
+        "inputAnchors": [],
+        "inputs": {
+          "note": "CHATFLOW PENULIS KONTEN (Dipanggil oleh n8n atau API):\n1. Terima input {news_json}, {date_range}, {brand_handle}.\n2. PromptTemplate menyusun aturan editorial properti Indonesia.\n3. StructuredOutputParser memaksa output JSON valid 7 slide + caption.\n4. Output siap dikirim ke Studio API (/api/render-external) untuk render PNG."
+        },
+        "outputAnchors": [],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "chatOpenAI_0",
+      "position": { "x": 120, "y": 240 },
+      "type": "customNode",
+      "data": {
+        "id": "chatOpenAI_0",
+        "label": "ChatOpenAI (Editorial Writer)",
+        "version": 8,
+        "name": "chatOpenAI",
+        "type": "ChatOpenAI",
+        "baseClasses": ["ChatOpenAI", "BaseChatModel", "BaseLanguageModel"],
+        "category": "Chat Models",
+        "description": "Model LLM untuk merangkum berita properti menjadi konten Carousel IG.",
+        "inputParams": [
+          { "label": "Model Name", "name": "modelName", "type": "string", "default": "gpt-4o-mini" },
+          { "label": "Temperature", "name": "temperature", "type": "number", "default": 0.4 }
+        ],
+        "inputAnchors": [],
+        "inputs": {
+          "modelName": "gpt-4o-mini",
+          "temperature": 0.4,
+          "maxTokens": 2400
+        },
+        "outputAnchors": [
+          {
+            "id": "chatOpenAI_0-output-chatOpenAI-ChatOpenAI|BaseChatModel|BaseLanguageModel",
+            "name": "chatOpenAI",
+            "label": "ChatOpenAI",
+            "type": "ChatOpenAI | BaseChatModel | BaseLanguageModel"
+          }
+        ],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "promptTemplate_0",
+      "position": { "x": 120, "y": 500 },
+      "type": "customNode",
+      "data": {
+        "id": "promptTemplate_0",
+        "label": "Prompt Editorial Properti IG",
+        "version": 1,
+        "name": "promptTemplate",
+        "type": "PromptTemplate",
+        "baseClasses": ["PromptTemplate", "BaseStringPromptTemplate", "BasePromptTemplate"],
+        "category": "Prompts",
+        "description": "Template instruksi editor Instagram properti mingguan.",
+        "inputParams": [
+          { "label": "Template", "name": "template", "type": "string", "rows": 14 }
+        ],
+        "inputAnchors": [],
+        "inputs": {
+          "template": "Kamu adalah Editor Konten Instagram Properti profesional untuk akun {brand_handle}.\nPeriode edisi: {date_range}\n\nBerikut daftar berita properti terkurasi minggu ini (JSON):\n{news_json}\n\nTUGAS:\n1. Rangkum berita-berita tersebut menjadi konten Carousel Instagram 7 slide (1 Cover + 4 Berita + 1 Analisis Mingguan + 1 CTA) dan caption siap posting.\n2. Fakta WAJIB bersumber dari daftar berita di atas, dilarang mengarang angka/fakta baru.\n3. Headline per slide maksimal 11 kata agar muat rapi pada kanvas 1080x1350.\n4. Setiap kartu berita memiliki tepat 2 poin ringkas (maks 18 kata/poin) dan 1 takeaway praktis bagi pembeli rumah atau investor.\n5. Kembalikan output HANYA sesuai format JSON schema yang ditetapkan oleh Output Parser.\n\n{format_instructions}"
+        },
+        "outputAnchors": [
+          {
+            "id": "promptTemplate_0-output-promptTemplate-PromptTemplate|BaseStringPromptTemplate|BasePromptTemplate",
+            "name": "promptTemplate",
+            "label": "PromptTemplate",
+            "type": "PromptTemplate | BaseStringPromptTemplate | BasePromptTemplate"
+          }
+        ],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "structuredOutputParser_0",
+      "position": { "x": 120, "y": 820 },
+      "type": "customNode",
+      "data": {
+        "id": "structuredOutputParser_0",
+        "label": "Structured Output Parser (Carousel Schema)",
+        "version": 1,
+        "name": "structuredOutputParserAdvanced",
+        "type": "StructuredOutputParser",
+        "baseClasses": ["StructuredOutputParser", "BaseOutputParser"],
+        "category": "Output Parsers",
+        "description": "Memastikan output LLM berbentuk JSON terstruktur sesuai kontrak Render API.",
+        "inputParams": [
+          { "label": "Example JSON", "name": "exampleJson", "type": "json" },
+          { "label": "Autofix", "name": "autofixParser", "type": "boolean" }
+        ],
+        "inputAnchors": [],
+        "inputs": {
+          "autofixParser": true,
+          "exampleJson": "{\n  \"cover_kicker\": \"EDISI MINGGUAN • 26 NOV – 02 DES 2026\",\n  \"cover_headline\": \"Update Properti Minggu Ini: KPR & Peta Pasar\",\n  \"cover_subheadline\": \"4 berita properti paling berpengaruh minggu ini untuk pembeli dan investor.\",\n  \"cover_tags\": [\"KPR & PEMBIAYAAN\", \"PASAR HUNIAN\", \"INVESTASI\"],\n  \"story_cards\": [\n    {\n      \"category\": \"KPR & PEMBIAYAAN\",\n      \"headline\": \"Serapan KPR FLPP Tembus 218 Ribu Unit\",\n      \"bullets\": [\n        \"Penyaluran rumah subsidi terus meningkat menjelang akhir tahun.\",\n        \"Calon pembeli perlu menyiapkan dokumen SLIK dan penghasilan sejak awal.\"\n      ],\n      \"takeaway\": \"Segera cek kuota KPR subsidi sebelum tahun anggaran tutup.\",\n      \"source_label\": \"InvestorTrust • 01 DES 2026\"\n    }\n  ],\n  \"insight_title\": \"Apa Artinya Buat Kamu Minggu Ini?\",\n  \"insight_points\": [\n    { \"label\": \"Untuk Pembeli Rumah Pertama\", \"detail\": \"Bandingkan suku bunga fixed awal dan skema subsidi FLPP.\" },\n    { \"label\": \"Untuk Investor Properti\", \"detail\": \"Fokus ke kawasan berpermintaan sewa nyata & akses TOD.\" },\n    { \"label\": \"Agenda Pantau Minggu Depan\", \"detail\": \"Cermati arah suku bunga acuan dan insentif PPN DTP.\" }\n  ],\n  \"cta_headline\": \"Simpan Rangkuman Ini Biar Nggak Ketinggalan!\",\n  \"cta_question\": \"Berita nomor berapa yang paling berdampak buat rencanamu tahun ini?\",\n  \"caption_hook\": \"🏘️ Rangkuman Berita Properti Mingguan\",\n  \"caption_body\": \"1️⃣ Ringkasan berita 1...\\n2️⃣ Ringkasan berita 2...\",\n  \"caption_cta\": \"💬 Tulis pendapatmu di komentar & simpan postingan ini!\",\n  \"hashtags\": [\"#BeritaProperti\", \"#InfoKPR\", \"#InvestasiProperti\", \"#PropertiIndonesia\"]\n}"
+        },
+        "outputAnchors": [
+          {
+            "id": "structuredOutputParser_0-output-structuredOutputParserAdvanced-StructuredOutputParser|BaseOutputParser",
+            "name": "structuredOutputParserAdvanced",
+            "label": "StructuredOutputParser",
+            "type": "StructuredOutputParser | BaseOutputParser"
+          }
+        ],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "llmChain_0",
+      "position": { "x": 620, "y": 460 },
+      "type": "customNode",
+      "data": {
+        "id": "llmChain_0",
+        "label": "Property IG Carousel Chain",
+        "version": 3,
+        "name": "llmChain",
+        "type": "LLMChain",
+        "baseClasses": ["LLMChain", "BaseChain"],
+        "category": "Chains",
+        "description": "Menjalankan model + prompt + parser untuk menghasilkan JSON Carousel IG.",
+        "inputParams": [],
+        "inputAnchors": [
+          {
+            "id": "llmChain_0-input-model-BaseLanguageModel",
+            "name": "model",
+            "label": "Language Model",
+            "type": "BaseLanguageModel"
+          },
+          {
+            "id": "llmChain_0-input-prompt-BasePromptTemplate",
+            "name": "prompt",
+            "label": "Prompt",
+            "type": "BasePromptTemplate"
+          },
+          {
+            "id": "llmChain_0-input-outputParser-BaseOutputParser",
+            "name": "outputParser",
+            "label": "Output Parser",
+            "type": "BaseOutputParser",
+            "optional": true
+          }
+        ],
+        "inputs": {
+          "model": "{{chatOpenAI_0.data.instance}}",
+          "prompt": "{{promptTemplate_0.data.instance}}",
+          "outputParser": "{{structuredOutputParser_0.data.instance}}"
+        },
+        "outputAnchors": [
+          {
+            "id": "llmChain_0-output-llmChain-LLMChain|BaseChain",
+            "name": "llmChain",
+            "label": "LLMChain",
+            "type": "LLMChain | BaseChain"
+          }
+        ],
+        "outputs": {}
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "chatOpenAI_0",
+      "sourceHandle": "chatOpenAI_0-output-chatOpenAI-ChatOpenAI|BaseChatModel|BaseLanguageModel",
+      "target": "llmChain_0",
+      "targetHandle": "llmChain_0-input-model-BaseLanguageModel",
+      "type": "buttonedge",
+      "id": "edge-model-to-chain"
+    },
+    {
+      "source": "promptTemplate_0",
+      "sourceHandle": "promptTemplate_0-output-promptTemplate-PromptTemplate|BaseStringPromptTemplate|BasePromptTemplate",
+      "target": "llmChain_0",
+      "targetHandle": "llmChain_0-input-prompt-BasePromptTemplate",
+      "type": "buttonedge",
+      "id": "edge-prompt-to-chain"
+    },
+    {
+      "source": "structuredOutputParser_0",
+      "sourceHandle": "structuredOutputParser_0-output-structuredOutputParserAdvanced-StructuredOutputParser|BaseOutputParser",
+      "target": "llmChain_0",
+      "targetHandle": "llmChain_0-input-outputParser-BaseOutputParser",
+      "type": "buttonedge",
+      "id": "edge-parser-to-chain"
+    }
+  ]
+}

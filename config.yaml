@@ -1,0 +1,76 @@
+# Konfigurasi Pembuat Postingan Instagram Mingguan
+# Weekly Real Estate Instagram Post Generator Configuration
+
+brand:
+  name: "Radar Properti"
+  handle: "@radarproperti.id"
+  tagline: "Intisari Berita Properti & KPR Mingguan"
+  website: "radarproperti.id"
+  footer_cta: "Simpan & bagikan ke teman yang lagi cari rumah!"
+
+content:
+  language: "id"               # "id" (Indonesia) or "en" (English/Global)
+  market: "ID"                 # "ID" or "US"
+  lookback_days: 7             # Ambil berita maksimal 7 hari terakhir
+  max_stories: 4               # Jumlah berita utama per carousel mingguan (3-5)
+  include_story_slide: true    # Render juga format IG Story 1080x1920
+  tone: "informatif-editorial" # informatif-editorial | santai-edukatif | analisis-investor
+  default_hashtags:
+    - "#BeritaProperti"
+    - "#InvestasiProperti"
+    - "#InfoKPR"
+    - "#PropertiIndonesia"
+    - "#RumahImpian"
+    - "#PasarProperti"
+    - "#TipsProperti"
+    - "#UpdatePropertiMingguan"
+
+news_sources:
+  # Preset Indonesia (RSS aktif & diverifikasi)
+  id:
+    - name: "Media Nasional - Pasar Properti & Hunian"
+      url: "https://news.google.com/rss/search?q=(%22pasar+properti%22+OR+%22harga+rumah%22+OR+%22industri+properti%22+OR+%22sektor+properti%22+OR+perumahan+OR+apartemen)+when:7d+(site:kontan.co.id+OR+site:kompas.com+OR+site:cnbcindonesia.com+OR+site:detik.com+OR+site:bisnis.com+OR+site:katadata.co.id+OR+site:rumah123.com)&hl=id&gl=ID&ceid=ID:id"
+      weight: 1.25
+    - name: "Media Nasional - KPR, FLPP & Kebijakan"
+      url: "https://news.google.com/rss/search?q=(KPR+OR+FLPP+OR+%22KUR+Perumahan%22+OR+%22PPN+DTP%22+OR+%22rumah+subsidi%22+OR+%22suku+bunga+KPR%22)+when:7d&hl=id&gl=ID&ceid=ID:id"
+      weight: 1.2
+    - name: "Media & Riset - Investasi & Pengembang Properti"
+      url: "https://news.google.com/rss/search?q=(%22investasi+properti%22+OR+%22pengembang+properti%22+OR+%22developer+properti%22+OR+%22kawasan+industri%22+OR+TOD+properti)+when:7d&hl=id&gl=ID&ceid=ID:id"
+      weight: 1.15
+    - name: "Detik Finance Properti"
+      url: "https://finance.detik.com/properti/rss"
+      weight: 1.0
+  # Preset Global / English
+  en:
+    - name: "Google News - Real Estate & Housing Market"
+      url: "https://news.google.com/rss/search?q=(real+estate+OR+housing+market+OR+mortgage+rates)+when:7d&hl=en-US&gl=US&ceid=US:en"
+      weight: 1.0
+    - name: "Google News - Commercial & Property Investment"
+      url: "https://news.google.com/rss/search?q=(property+investment+OR+commercial+real+estate+OR+home+prices)+when:7d&hl=en-US&gl=US&ceid=US:en"
+      weight: 1.05
+
+visual:
+  theme: "editorial_luxury"    # editorial_luxury | modern_dark | clean_minimal
+  slide_width: 1080
+  slide_height: 1350           # 4:5 Portrait Carousel (engagement terbaik di IG)
+  story_width: 1080
+  story_height: 1920
+  renderer: "auto"             # auto (Chrome/Edge -> fallback Pillow) | browser | pillow
+  browser_path: ""             # Kosongkan untuk deteksi otomatis Chrome/Edge
+
+llm:
+  provider: "auto"             # auto | openai | gemini | openrouter | ollama | offline
+  model: ""                    # Kosongkan untuk default per provider (gpt-4o-mini / gemini-2.5-flash / llama3.1)
+  temperature: 0.4
+
+instagram:
+  auto_publish: false          # Set true hanya jika IG_USER_ID, IG_ACCESS_TOKEN, dan PUBLIC_IMAGE_BASE_URL siap
+  graph_api_version: "v21.0"
+
+schedule:
+  day_of_week: "monday"        # monday..sunday
+  time: "08:00"                # HH:MM waktu lokal
+
+dashboard:
+  host: "127.0.0.1"
+  port: 8787

@@ -1,0 +1,220 @@
+{
+  "nodes": [
+    {
+      "id": "stickyNote_agent_0",
+      "position": { "x": 100, "y": 40 },
+      "type": "customNode",
+      "data": {
+        "id": "stickyNote_agent_0",
+        "label": "Flowise Autonomous Tool Agent",
+        "version": 1,
+        "name": "stickyNote",
+        "type": "StickyNote",
+        "baseClasses": ["StickyNote"],
+        "category": "Utilities",
+        "inputs": {
+          "note": "AGENTFLOW MANDIRI FLOWISE:\nAgen AI ini memiliki 2 Custom Tool:\n1. fetch_property_news_rss: ambil & ranking berita properti 7 hari terakhir dari Google News RSS.\n2. render_instagram_carousel: kirim post_plan JSON ke Studio API (http://host.docker.internal:8787/api/render-external) untuk render PNG 1080x1350."
+        },
+        "outputs": {}
+      }
+    },
+    {
+      "id": "chatOpenAI_agent_0",
+      "position": { "x": 120, "y": 240 },
+      "type": "customNode",
+      "data": {
+        "id": "chatOpenAI_agent_0",
+        "label": "ChatOpenAI (Tool Calling)",
+        "version": 8,
+        "name": "chatOpenAI",
+        "type": "ChatOpenAI",
+        "baseClasses": ["ChatOpenAI", "BaseChatModel", "BaseLanguageModel"],
+        "category": "Chat Models",
+        "inputs": {
+          "modelName": "gpt-4o-mini",
+          "temperature": 0.3
+        },
+        "outputAnchors": [
+          {
+            "id": "chatOpenAI_agent_0-output-chatOpenAI-ChatOpenAI|BaseChatModel|BaseLanguageModel",
+            "name": "chatOpenAI",
+            "label": "ChatOpenAI",
+            "type": "ChatOpenAI | BaseChatModel | BaseLanguageModel"
+          }
+        ],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "customTool_rss_0",
+      "position": { "x": 120, "y": 480 },
+      "type": "customNode",
+      "data": {
+        "id": "customTool_rss_0",
+        "label": "Tool: Fetch Property RSS",
+        "version": 2,
+        "name": "customTool",
+        "type": "CustomTool",
+        "baseClasses": ["CustomTool", "Tool", "StructuredTool"],
+        "category": "Tools",
+        "inputs": {
+          "customToolName": "fetch_property_news_rss",
+          "customToolDesc": "Mengambil berita properti Indonesia terbaru dalam 7 hari terakhir, memfilter noise, deduplikasi, dan mengembalikan 4 berita teratas.",
+          "customToolSchema": "[{\"property\":\"maxStories\",\"type\":\"number\",\"description\":\"Jumlah berita utama (default 4)\",\"required\":false}]",
+          "customToolFunc": "const maxStories = Number($maxStories) || 4;\nconst rssUrl = 'https://news.google.com/rss/search?q=(%22pasar+properti%22+OR+%22harga+rumah%22+OR+KPR+OR+FLPP+OR+%22PPN+DTP%22+OR+apartemen)+when:7d&hl=id&gl=ID&ceid=ID:id';\nconst res = await fetch(rssUrl);\nconst xml = await res.text();\nconst items = [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/g)].map(m => m[1]);\nconst cutoff = Date.now() - 7 * 86400000;\nconst blocklist = ['developer academy', 'polsek', 'pencurian', 'korupsi', 'bullying'];\nconst results = [];\nfor (const block of items) {\n  const titleMatch = block.match(/<title>([\\s\\S]*?)<\\/title>/);\n  const linkMatch = block.match(/<link>([\\s\\S]*?)<\\/link>/);\n  const dateMatch = block.match(/<pubDate>([\\s\\S]*?)<\\/pubDate>/);\n  if (!titleMatch || !linkMatch) continue;\n  const rawTitle = titleMatch[1].replace(/<!\\[CDATA\\[|\\]\\]>/g, '').trim();\n  const pubMs = dateMatch ? new Date(dateMatch[1]).getTime() : 0;\n  if (pubMs < cutoff) continue;\n  if (blocklist.some(b => rawTitle.toLowerCase().includes(b))) continue;\n  const parts = rawTitle.split(' - ');\n  const source = parts.length > 1 ? parts.pop().trim() : 'Media Properti';\n  results.push({ clean_title: parts.join(' - ').trim(), source, url: linkMatch[1].trim(), published_at: dateMatch ? dateMatch[1] : '' });\n  if (results.length >= maxStories) break;\n}\nreturn JSON.stringify(results);"
+        },
+        "outputAnchors": [
+          {
+            "id": "customTool_rss_0-output-customTool-CustomTool|Tool|StructuredTool",
+            "name": "customTool",
+            "label": "CustomTool",
+            "type": "CustomTool | Tool | StructuredTool"
+          }
+        ],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "customTool_render_0",
+      "position": { "x": 120, "y": 780 },
+      "type": "customNode",
+      "data": {
+        "id": "customTool_render_0",
+        "label": "Tool: Render Carousel PNG",
+        "version": 2,
+        "name": "customTool",
+        "type": "CustomTool",
+        "baseClasses": ["CustomTool", "Tool", "StructuredTool"],
+        "category": "Tools",
+        "inputs": {
+          "customToolName": "render_instagram_carousel",
+          "customToolDesc": "Mengirim JSON post_plan (slides + caption) ke Studio Render API untuk menghasilkan file PNG 1080x1350 dan IG Story.",
+          "customToolSchema": "[{\"property\":\"postPlanJson\",\"type\":\"string\",\"description\":\"JSON string berisi edition_id, slides[], dan caption\",\"required\":true}]",
+          "customToolFunc": "const plan = typeof $postPlanJson === 'string' ? JSON.parse($postPlanJson) : $postPlanJson;\nconst res = await fetch('http://host.docker.internal:8787/api/render-external', {\n  method: 'POST',\n  headers: { 'Content-Type': 'application/json' },\n  body: JSON.stringify({ edition_id: plan.edition_id, post_plan: plan })\n});\nconst data = await res.json();\nreturn JSON.stringify(data);"
+        },
+        "outputAnchors": [
+          {
+            "id": "customTool_render_0-output-customTool-CustomTool|Tool|StructuredTool",
+            "name": "customTool",
+            "label": "CustomTool",
+            "type": "CustomTool | Tool | StructuredTool"
+          }
+        ],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "bufferMemory_0",
+      "position": { "x": 120, "y": 1060 },
+      "type": "customNode",
+      "data": {
+        "id": "bufferMemory_0",
+        "label": "Buffer Memory",
+        "version": 2,
+        "name": "bufferMemory",
+        "type": "BufferMemory",
+        "baseClasses": ["BufferMemory", "BaseChatMemory"],
+        "category": "Memory",
+        "inputs": {
+          "memoryKey": "chat_history"
+        },
+        "outputAnchors": [
+          {
+            "id": "bufferMemory_0-output-bufferMemory-BufferMemory|BaseChatMemory",
+            "name": "bufferMemory",
+            "label": "BufferMemory",
+            "type": "BufferMemory | BaseChatMemory"
+          }
+        ],
+        "outputs": {}
+      }
+    },
+    {
+      "id": "toolAgent_0",
+      "position": { "x": 640, "y": 520 },
+      "type": "customNode",
+      "data": {
+        "id": "toolAgent_0",
+        "label": "Property Instagram Tool Agent",
+        "version": 2,
+        "name": "toolAgent",
+        "type": "AgentExecutor",
+        "baseClasses": ["AgentExecutor", "BaseChain"],
+        "category": "Agents",
+        "inputs": {
+          "tools": [
+            "{{customTool_rss_0.data.instance}}",
+            "{{customTool_render_0.data.instance}}"
+          ],
+          "model": "{{chatOpenAI_agent_0.data.instance}}",
+          "memory": "{{bufferMemory_0.data.instance}}",
+          "systemMessage": "Kamu adalah Agen Pembuat Postingan Instagram Properti Mingguan.\nLangkah kerja wajib:\n1. Panggil tool `fetch_property_news_rss` untuk mengambil 4 berita properti terbaru.\n2. Susun JSON `post_plan` berisi 7 slide (1 cover, 4 story, 1 insight, 1 cta) dan `caption` dalam Bahasa Indonesia.\n3. Panggil tool `render_instagram_carousel` untuk merender seluruh PNG.\n4. Laporkan lokasi file hasil render dan tampilkan caption siap salin kepada pengguna."
+        },
+        "inputAnchors": [
+          {
+            "id": "toolAgent_0-input-tools-Tool",
+            "name": "tools",
+            "label": "Tools",
+            "type": "Tool",
+            "list": true
+          },
+          {
+            "id": "toolAgent_0-input-memory-BaseChatMemory",
+            "name": "memory",
+            "label": "Memory",
+            "type": "BaseChatMemory"
+          },
+          {
+            "id": "toolAgent_0-input-model-BaseChatModel",
+            "name": "model",
+            "label": "Tool Calling Chat Model",
+            "type": "BaseChatModel"
+          }
+        ],
+        "outputAnchors": [
+          {
+            "id": "toolAgent_0-output-toolAgent-AgentExecutor|BaseChain",
+            "name": "toolAgent",
+            "label": "ToolAgent",
+            "type": "AgentExecutor | BaseChain"
+          }
+        ],
+        "outputs": {}
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "chatOpenAI_agent_0",
+      "sourceHandle": "chatOpenAI_agent_0-output-chatOpenAI-ChatOpenAI|BaseChatModel|BaseLanguageModel",
+      "target": "toolAgent_0",
+      "targetHandle": "toolAgent_0-input-model-BaseChatModel",
+      "type": "buttonedge",
+      "id": "edge-agent-model"
+    },
+    {
+      "source": "customTool_rss_0",
+      "sourceHandle": "customTool_rss_0-output-customTool-CustomTool|Tool|StructuredTool",
+      "target": "toolAgent_0",
+      "targetHandle": "toolAgent_0-input-tools-Tool",
+      "type": "buttonedge",
+      "id": "edge-agent-rss-tool"
+    },
+    {
+      "source": "customTool_render_0",
+      "sourceHandle": "customTool_render_0-output-customTool-CustomTool|Tool|StructuredTool",
+      "target": "toolAgent_0",
+      "targetHandle": "toolAgent_0-input-tools-Tool",
+      "type": "buttonedge",
+      "id": "edge-agent-render-tool"
+    },
+    {
+      "source": "bufferMemory_0",
+      "sourceHandle": "bufferMemory_0-output-bufferMemory-BufferMemory|BaseChatMemory",
+      "target": "toolAgent_0",
+      "targetHandle": "toolAgent_0-input-memory-BaseChatMemory",
+      "type": "buttonedge",
+      "id": "edge-agent-memory"
+    }
+  ]
+}

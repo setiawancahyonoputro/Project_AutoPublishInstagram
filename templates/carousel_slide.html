@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>Slide {{ slide.index }}</title>
+  <style>
+    :root {
+      {% if theme == 'modern_dark' %}
+      --bg-cover: radial-gradient(circle at 85% 15%, #1e3a5f 0%, #0b1120 55%, #060913 100%);
+      --bg-card: linear-gradient(160deg, #0f172a 0%, #0b1120 100%);
+      --surface: #162033;
+      --surface-alt: #1e293b;
+      --border: rgba(148, 163, 184, 0.22);
+      --text-cover: #f8fafc;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.16);
+      --accent-text: #fbbf24;
+      --pill-bg: rgba(56, 189, 248, 0.14);
+      --pill-text: #7dd3fc;
+      {% elif theme == 'clean_minimal' %}
+      --bg-cover: linear-gradient(155deg, #272220 0%, #171412 100%);
+      --bg-card: #faf8f5;
+      --surface: #ffffff;
+      --surface-alt: #f3ede5;
+      --border: rgba(24, 24, 27, 0.12);
+      --text-cover: #faf8f5;
+      --text-main: #18181b;
+      --text-muted: #52525b;
+      --accent: #c2593f;
+      --accent-soft: rgba(194, 89, 63, 0.12);
+      --accent-text: #b84a30;
+      --pill-bg: #efe6dc;
+      --pill-text: #9a3e28;
+      {% else %}
+      /* editorial_luxury (default) */
+      --bg-cover: radial-gradient(circle at 88% 12%, #194d3b 0%, #0d2820 56%, #081a14 100%);
+      --bg-card: #f7f3ec;
+      --surface: #ffffff;
+      --surface-alt: #efe8dc;
+      --border: rgba(13, 40, 32, 0.13);
+      --text-cover: #f8f5ee;
+      --text-main: #13221c;
+      --text-muted: #4b5d56;
+      --accent: #c8a253;
+      --accent-soft: rgba(200, 162, 83, 0.18);
+      --accent-text: #9b7628;
+      --pill-bg: #0d2820;
+      --pill-text: #e9d199;
+      {% endif %}
+      --font-display: 'Playfair Display', 'Georgia', 'Times New Roman', serif;
+      --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 1080px;
+      height: 1350px;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas {
+      position: relative;
+      width: 1080px;
+      height: 1350px;
+      padding: 68px 72px 60px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      {% if slide.type in ('cover', 'cta') %}
+      background: var(--bg-cover);
+      color: var(--text-cover);
+      {% else %}
+      background: var(--bg-card);
+      color: var(--text-main);
+      {% endif %}
+    }
+
+    /* Subtle architectural grid motif */
+    .bg-pattern {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: {{ '0.12' if slide.type in ('cover', 'cta') else '0.06' }};
+      background-image:
+        linear-gradient(to right, currentColor 1px, transparent 1px),
+        linear-gradient(to bottom, currentColor 1px, transparent 1px);
+      background-size: 90px 90px;
+      mask-image: radial-gradient(circle at 80% 20%, black 0%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 80% 20%, black 0%, transparent 72%);
+    }
+
+    .corner-orb {
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      right: -130px;
+      top: -130px;
+      border: 2px solid var(--accent);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .corner-orb::after {
+      content: "";
+      position: absolute;
+      inset: 44px;
+      border-radius: 50%;
+      border: 1.5px dashed var(--accent);
+      opacity: 0.65;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 26px;
+      border-bottom: 1.5px solid {% if slide.type in ('cover', 'cta') %}rgba(255,255,255,0.16){% else %}var(--border){% endif %};
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #0e1914;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: -0.5px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-name {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-handle {
+      font-size: 16px;
+      opacity: 0.72;
+      font-weight: 500;
+    }
+
+    .page-pill {
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      {% if slide.type in ('cover', 'cta') %}
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--accent);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      {% else %}
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      {% endif %}
+    }
+
+    .main-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 36px 0;
+    }
+
+    /* COVER SLIDE */
+    .kicker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      align-self: flex-start;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      color: {% if slide.type in ('cover', 'cta') %}var(--accent){% else %}var(--accent-text){% endif %};
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 34px;
+    }
+
+    .kicker-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .cover-title {
+      font-family: var(--font-display);
+      font-size: 66px;
+      line-height: 1.13;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-bottom: 30px;
+    }
+
+    .cover-sub {
+      font-size: 28px;
+      line-height: 1.48;
+      opacity: 0.86;
+      font-weight: 400;
+      max-width: 880px;
+      margin-bottom: 44px;
+    }
+
+    .cover-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .cover-tag {
+      padding: 13px 22px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .cover-visual-bar {
+      margin-top: 24px;
+      padding: 26px 32px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .visual-bar-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .visual-bar-label {
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .visual-bar-value {
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .swipe-chip {
+      padding: 16px 28px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #0e1914;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    /* STORY SLIDE */
+    .story-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 26px;
+    }
+
+    .category-chip {
+      padding: 11px 22px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      color: var(--accent-text);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .story-big-num {
+      font-family: var(--font-display);
+      font-size: 76px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
+      opacity: 0.9;
+    }
+
+    .story-headline {
+      font-family: var(--font-display);
+      font-size: 48px;
+      line-height: 1.2;
+      font-weight: 700;
+      margin-bottom: 34px;
+      letter-spacing: -0.01em;
+    }
+
+    .bullets-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      padding: 36px 38px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.06);
+      margin-bottom: 28px;
+    }
+
+    .bullet-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .bullet-marker {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      margin-top: 3px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bullet-text {
+      font-size: 26px;
+      line-height: 1.46;
+      font-weight: 500;
+    }
+
+    .takeaway-box {
+      background: var(--surface-alt);
+      border-left: 6px solid var(--accent);
+      border-radius: 16px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .takeaway-label {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+    }
+
+    .takeaway-text {
+      font-size: 23px;
+      line-height: 1.4;
+      font-weight: 700;
+    }
+
+    .source-line {
+      margin-top: 22px;
+      font-size: 18px;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* INSIGHT SLIDE */
+    .insight-headline {
+      font-family: var(--font-display);
+      font-size: 54px;
+      line-height: 1.16;
+      font-weight: 700;
+      margin-bottom: 36px;
+    }
+
+    .insight-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .insight-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 34px;
+      display: flex;
+      gap: 22px;
+      align-items: flex-start;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.05);
+    }
+
+    .insight-num {
+      flex-shrink: 0;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      font-size: 22px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .insight-content {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .insight-label {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--accent-text);
+    }
+
+    .insight-detail {
+      font-size: 23px;
+      line-height: 1.44;
+      font-weight: 500;
+    }
+
+    /* CTA SLIDE */
+    .cta-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border-radius: 30px;
+      padding: 52px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: 58px;
+      line-height: 1.15;
+      font-weight: 700;
+    }
+
+    .cta-question {
+      font-size: 28px;
+      line-height: 1.46;
+      opacity: 0.9;
+    }
+
+    .cta-actions {
+      display: flex;
+      gap: 18px;
+      margin-top: 12px;
+    }
+
+    .cta-pill {
+      padding: 16px 26px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .cta-pill.primary {
+      background: var(--accent);
+      color: #0e1914;
+      border-color: var(--accent);
+    }
+
+    .footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 24px;
+      border-top: 1.5px solid {% if slide.type in ('cover', 'cta') %}rgba(255,255,255,0.16){% else %}var(--border){% endif %};
+      font-size: 18px;
+      font-weight: 600;
+      opacity: 0.8;
+    }
+
+    .progress-dots {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: {% if slide.type in ('cover', 'cta') %}rgba(255,255,255,0.28){% else %}rgba(0,0,0,0.18){% endif %};
+    }
+
+    .dot.active {
+      width: 30px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="bg-pattern"></div>
+    <div class="corner-orb"></div>
+
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-icon">{{ (brand.name.split() | map('first') | join('') | upper)[:2] if brand.name else 'RP' }}</div>
+        <div class="brand-meta">
+          <div class="brand-name">{{ brand.name }}</div>
+          <div class="brand-handle">{{ brand.handle }}</div>
+        </div>
+      </div>
+      <div class="page-pill">{{ "%02d" % slide.index }} / {{ "%02d" % slide.total }}</div>
+    </header>
+
+    <main class="main-body">
+      {% if slide.type == 'cover' %}
+        <div class="kicker-badge"><span class="kicker-dot"></span>{{ slide.kicker }}</div>
+        <h1 class="cover-title">{{ slide.headline }}</h1>
+        <p class="cover-sub">{{ slide.subheadline }}</p>
+        {% if slide.tags %}
+        <div class="cover-tags">
+          {% for tag in slide.tags %}
+          <span class="cover-tag"># {{ tag }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="cover-visual-bar">
+          <div class="visual-bar-left">
+            <span class="visual-bar-label">{{ brand.tagline }}</span>
+            <span class="visual-bar-value">{{ date_range_label }}</span>
+          </div>
+          <div class="swipe-chip">{{ slide.swipe_label }}</div>
+        </div>
+
+      {% elif slide.type == 'story' %}
+        <div class="story-header-row">
+          <span class="category-chip">{{ slide.category }}</span>
+          <span class="story-big-num">{{ slide.story_number }}</span>
+        </div>
+        <h1 class="story-headline">{{ slide.headline }}</h1>
+        <div class="bullets-card">
+          {% for b in slide.bullets %}
+          <div class="bullet-item">
+            <div class="bullet-marker">{{ loop.index }}</div>
+            <div class="bullet-text">{{ b }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if slide.takeaway %}
+        <div class="takeaway-box">
+          <div class="takeaway-label">{{ 'INTI DAMPAK' if language == 'id' else 'KEY TAKEAWAY' }}</div>
+          <div class="takeaway-text">{{ slide.takeaway }}</div>
+        </div>
+        {% endif %}
+        <div class="source-line">📰 {{ 'Sumber:' if language == 'id' else 'Source:' }} {{ slide.source_label }}</div>
+
+      {% elif slide.type == 'insight' %}
+        <div class="kicker-badge"><span class="kicker-dot"></span>{{ slide.kicker }}</div>
+        <h1 class="insight-headline">{{ slide.headline }}</h1>
+        <div class="insight-grid">
+          {% for pt in slide.points %}
+          <div class="insight-card">
+            <div class="insight-num">0{{ loop.index }}</div>
+            <div class="insight-content">
+              <div class="insight-label">{{ pt.label }}</div>
+              <div class="insight-detail">{{ pt.detail }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+      {% elif slide.type == 'cta' %}
+        <div class="kicker-badge"><span class="kicker-dot"></span>{{ slide.kicker }}</div>
+        <div class="cta-box">
+          <h1 class="cta-title">{{ slide.headline }}</h1>
+          <p class="cta-question">{{ slide.question }}</p>
+          <div class="cta-actions">
+            <span class="cta-pill primary">🔖 {{ 'Simpan Post' if language == 'id' else 'Save Post' }}</span>
+            <span class="cta-pill">📤 {{ 'Bagikan' if language == 'id' else 'Share' }}</span>
+            <span class="cta-pill">🔔 {{ 'Ikuti Update Mingguan' if language == 'id' else 'Follow Weekly' }}</span>
+          </div>
+        </div>
+      {% endif %}
+    </main>
+
+    <footer class="footer">
+      <div>{{ brand.website or brand.handle }} • {{ date_range_label }}</div>
+      <div class="progress-dots">
+        {% for i in range(1, slide.total + 1) %}
+        <span class="dot {% if i == slide.index %}active{% endif %}"></span>
+        {% endfor %}
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

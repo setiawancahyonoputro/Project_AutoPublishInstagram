@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Instagram Properti Mingguan</title>
+  <style>
+    :root {
+      --bg: #0b1116;
+      --panel: #121a22;
+      --panel-2: #18232e;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f3f6f8;
+      --muted: #93a4b3;
+      --accent: #d4a84f;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      overflow-y: auto;
+    }
+    main {
+      padding: 26px 32px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #111;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+    .logo h1 { font-size: 16px; font-weight: 700; }
+    .logo p { font-size: 12px; color: var(--muted); }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      margin-top: 10px;
+    }
+    select, input[type="text"], input[type="number"], textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; line-height: 1.5; }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #121212; width: 100%; margin-top: 14px; }
+    .btn-secondary { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border); }
+    .btn-success { background: var(--accent-2); color: #09170e; }
+    .edition-list { display: flex; flex-direction: column; gap: 8px; }
+    .edition-item {
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .edition-item:hover { background: rgba(255,255,255,0.06); }
+    .edition-item.active {
+      border-color: var(--accent);
+      background: rgba(212, 168, 79, 0.12);
+    }
+    .edition-id { font-size: 13px; font-weight: 700; }
+    .edition-meta { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--panel);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .tab-btn.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .preview-grid {
+      display: grid;
+      grid-template-columns: minmax(340px, 460px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .ig-mockup {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .ig-header {
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+    }
+    .slide-stage {
+      position: relative;
+      background: #06090c;
+      aspect-ratio: 4 / 5;
+      display: grid;
+      place-items: center;
+    }
+    .slide-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+    .nav-prev { left: 10px; }
+    .nav-next { right: 10px; }
+    .thumb-strip {
+      display: flex;
+      gap: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      background: var(--panel-2);
+    }
+    .thumb {
+      width: 54px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 7px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      opacity: 0.7;
+    }
+    .thumb.active { border-color: var(--accent); opacity: 1; }
+    .caption-box {
+      white-space: pre-wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+    .story-thumb {
+      width: 180px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .news-item {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(212,168,79,0.16);
+      color: var(--accent);
+      margin-right: 6px;
+    }
+    .editor-slide-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .status-toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 999;
+    }
+    .hidden { display: none !important; }
+    a { color: var(--accent); }
+    @media (max-width: 980px) {
+      body { grid-template-columns: 1fr; }
+      aside { height: auto; position: static; }
+      .preview-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="logo">
+      <div class="logo-badge">IG</div>
+      <div>
+        <h1>IG Properti Mingguan</h1>
+        <p>Otomatisasi Berita & Carousel</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Buat Edisi Baru</div>
+      <label for="gen-theme">Tema Desain</label>
+      <select id="gen-theme">
+        <option value="editorial_luxury">Editorial Luxury (Emerald & Gold)</option>
+        <option value="modern_dark">Modern Dark (Navy & Amber)</option>
+        <option value="clean_minimal">Clean Minimal (Ivory & Terracotta)</option>
+      </select>
+
+      <label for="gen-lang">Bahasa & Sumber Berita</label>
+      <select id="gen-lang">
+        <option value="id">Indonesia (Properti, KPR, FLPP, Developer)</option>
+        <option value="en">English / Global (Housing, Mortgage, CRE)</option>
+      </select>
+
+      <label for="gen-stories">Jumlah Berita Utama</label>
+      <input id="gen-stories" type="number" min="2" max="6" value="4" />
+
+      <div class="checkbox-row">
+        <input id="gen-ignore-hist" type="checkbox" />
+        <span>Izinkan berita yang sudah pernah dipakai</span>
+      </div>
+
+      <button id="btn-generate" class="btn-primary">⚡ Generate dari Berita Terbaru</button>
+    </div>
+
+    <div class="card" style="flex: 1;">
+      <div class="card-title">Daftar Edisi</div>
+      <div id="edition-list" class="edition-list">
+        <div style="font-size:12px;color:var(--muted);">Memuat edisi...</div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h2 id="ed-title">Pilih atau Generate Edisi</h2>
+        <div id="ed-subtitle" style="font-size:13px;color:var(--muted);margin-top:4px;"></div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="preview">Preview IG</button>
+        <button class="tab-btn" data-tab="editor">Edit Slide & Caption</button>
+        <button class="tab-btn" data-tab="news">Berita Sumber</button>
+        <button class="tab-btn" data-tab="workflows">Logika n8n & Flowise JSON</button>
+        <button class="tab-btn" data-tab="settings">Pengaturan</button>
+      </div>
+    </div>
+
+    <!-- TAB PREVIEW -->
+    <section id="tab-preview" class="tab-panel">
+      <div id="empty-state" class="card hidden">
+        Belum ada edisi yang dibuat. Klik <b>Generate dari Berita Terbaru</b> di panel kiri!
+      </div>
+      <div id="preview-content" class="preview-grid hidden">
+        <div class="ig-mockup">
+          <div class="ig-header">
+            <span id="mock-handle">@radarproperti.id</span>
+            <span id="mock-counter" style="color:var(--accent);">01 / 07</span>
+          </div>
+          <div class="slide-stage">
+            <img id="active-slide-img" src="" alt="Preview Slide" />
+            <button class="nav-btn nav-prev" id="btn-prev">‹</button>
+            <button class="nav-btn nav-next" id="btn-next">›</button>
+          </div>
+          <div class="thumb-strip" id="thumb-strip"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card">
+            <div class="card-title">Aksi & Ekspor</div>
+            <div class="actions-row">
+              <button class="btn-secondary" id="btn-copy-caption">📋 Salin Caption</button>
+              <button class="btn-secondary" id="btn-download-zip">⬇️ Unduh ZIP Slide + Caption</button>
+              <button class="btn-secondary" id="btn-dry-publish">🔍 Cek Kesiapan Auto-Post IG</button>
+              <button class="btn-success" id="btn-live-publish">🚀 Publish ke Instagram</button>
+            </div>
+            <div id="publish-output" style="margin-top:12px;font-size:12px;color:var(--muted);"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Caption Instagram Siap Posting</div>
+            <div id="caption-preview" class="caption-box"></div>
+          </div>
+
+          <div class="card" id="story-card-panel">
+            <div class="card-title">Bonus IG Story Teaser (1080×1920)</div>
+            <img id="story-preview-img" class="story-thumb" src="" alt="Story Teaser" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB EDITOR -->
+    <section id="tab-editor" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <b>Edit Teks Slide & Caption</b>
+          <div style="font-size:12px;color:var(--muted);">Ubah teks atau tema lalu render ulang seluruh PNG secara instan.</div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <select id="edit-theme" style="width:210px;">
+            <option value="editorial_luxury">Editorial Luxury</option>
+            <option value="modern_dark">Modern Dark</option>
+            <option value="clean_minimal">Clean Minimal</option>
+          </select>
+          <button class="btn-primary" style="width:auto;margin-top:0;" id="btn-save-render">💾 Simpan & Render Ulang PNG</button>
+        </div>
+      </div>
+      <div id="slides-editor-list"></div>
+      <div class="editor-slide-card">
+        <div class="card-title">Caption Instagram</div>
+        <textarea id="edit-caption" rows="10"></textarea>
+      </div>
+    </section>
+
+    <!-- TAB NEWS -->
+    <section id="tab-news" class="tab-panel hidden">
+      <div id="news-list"></div>
+    </section>
+
+    <!-- TAB WORKFLOWS N8N & FLOWISE -->
+    <section id="tab-workflows" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-title">Alur Logika & Workflow JSON (Siap Impor ke n8n / Flowise)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-secondary wf-btn" data-wf="n8n" style="border-color:var(--accent);">1. n8n Workflow Lengkap</button>
+            <button class="btn-secondary wf-btn" data-wf="flowise_chatflow">2. Flowise Chatflow (Writer + Output Parser)</button>
+            <button class="btn-secondary wf-btn" data-wf="flowise_agentflow">3. Flowise Tool Agent (RSS + Render)</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-secondary" id="btn-copy-wf-json">📋 Salin JSON</button>
+            <button class="btn-primary" style="width:auto;margin-top:0;" id="btn-dl-wf-json">⬇️ Unduh File .json</button>
+          </div>
+        </div>
+        <div id="wf-node-flow" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title" id="wf-json-title">JSON Workflow</div>
+        <pre id="wf-json-viewer" class="caption-box" style="max-height:560px;font-family:Consolas,monospace;font-size:12px;"></pre>
+      </div>
+    </section>
+
+    <!-- TAB SETTINGS & N8N -->
+    <section id="tab-settings" class="tab-panel hidden">
+      <div class="preview-grid">
+        <div class="card">
+          <div class="card-title">Identitas Brand & Jadwal Mingguan</div>
+          <label>Nama Brand</label>
+          <input id="cfg-brand-name" type="text" />
+          <label>Handle Instagram</label>
+          <input id="cfg-brand-handle" type="text" />
+          <label>Tagline</label>
+          <input id="cfg-brand-tagline" type="text" />
+          <label>Website / Link Bio</label>
+          <input id="cfg-brand-website" type="text" />
+          <label>Hari Jadwal Mingguan</label>
+          <select id="cfg-sched-day">
+            <option value="monday">Senin (Monday)</option>
+            <option value="tuesday">Selasa (Tuesday)</option>
+            <option value="wednesday">Rabu (Wednesday)</option>
+            <option value="thursday">Kamis (Thursday)</option>
+            <option value="friday">Jumat (Friday)</option>
+            <option value="saturday">Sabtu (Saturday)</option>
+            <option value="sunday">Minggu (Sunday)</option>
+          </select>
+          <label>Jam (WIB)</label>
+          <input id="cfg-sched-time" type="text" placeholder="08:00" />
+          <button id="btn-save-cfg" class="btn-primary">Simpan Pengaturan</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Status Integrasi & Otomatisasi (n8n / Flowise / API)</div>
+          <div id="cap-status" style="font-size:13px;line-height:1.7;"></div>
+          <hr style="border-color:var(--border);margin:14px 0;" />
+          <div style="font-size:13px;line-height:1.6;color:var(--muted);">
+            <p><b>Workflow Siap Impor:</b></p>
+            <ul style="margin-left:18px;margin-top:6px;">
+              <li><code>integrations/n8n/weekly_property_ig_workflow.json</code> — orkestrasi mingguan di n8n.</li>
+              <li><code>integrations/flowise/property_ig_writer_chatflow.json</code> — agen penulis caption/carousel di Flowise.</li>
+              <li><code>scripts/setup_weekly_schedule.ps1</code> — jadwal otomatis Windows Task Scheduler setiap minggu.</li>
+            </ul>
+            <p style="margin-top:10px;"><b>Endpoint Lokal untuk n8n / Flowise:</b></p>
+            <ul style="margin-left:18px;margin-top:6px;">
+              <li><code>POST /api/generate</code> — fetch berita terbaru & render seluruh slide PNG.</li>
+              <li><code>POST /api/render-external</code> — terima JSON slide dari n8n/Flowise lalu render PNG 1080×1350.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="status-toast"></div>
+
+  <script>
+    let currentEdition = null;
+    let currentPlan = null;
+    let activeSlideIdx = 0;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      return res.json();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+      });
+    });
+
+    async function loadConfigUI() {
+      const cfg = await api('/api/config');
+      document.getElementById('gen-theme').value = cfg.visual?.theme || 'editorial_luxury';
+      document.getElementById('gen-lang').value = cfg.content?.language || 'id';
+      document.getElementById('gen-stories').value = cfg.content?.max_stories || 4;
+      document.getElementById('cfg-brand-name').value = cfg.brand?.name || '';
+      document.getElementById('cfg-brand-handle').value = cfg.brand?.handle || '';
+      document.getElementById('cfg-brand-tagline').value = cfg.brand?.tagline || '';
+      document.getElementById('cfg-brand-website').value = cfg.brand?.website || '';
+      document.getElementById('cfg-sched-day').value = cfg.schedule?.day_of_week || 'monday';
+      document.getElementById('cfg-sched-time').value = cfg.schedule?.time || '08:00';
+
+      const cap = cfg.capabilities || {};
+      document.getElementById('cap-status').innerHTML = `
+        <div>🤖 <b>Mode Penulis AI:</b> ${cap.has_llm_key ? 'API Key LLM Aktif' : 'Editorial Offline Otomatis (Tanpa API Key)'}</div>
+        <div>📸 <b>Instagram Graph API:</b> ${cap.has_ig_credentials ? 'Terkonfigurasi' : 'Belum diisi di .env (Ekspor Manual / ZIP siap)'}</div>
+        <div>🌐 <b>Hosting Gambar Publik:</b> ${cap.has_public_image_host ? 'Siap' : 'Opsional (diperlukan hanya untuk auto-publish IG)'}</div>
+      `;
+    }
+
+    async function refreshEditions(selectId = null) {
+      const data = await api('/api/editions');
+      const list = document.getElementById('edition-list');
+      const eds = data.editions || [];
+      if (!eds.length) {
+        list.innerHTML = '<div style="font-size:12px;color:var(--muted);">Belum ada edisi tersimpan.</div>';
+        document.getElementById('empty-state').classList.remove('hidden');
+        document.getElementById('preview-content').classList.add('hidden');
+        return;
+      }
+      list.innerHTML = eds.map(e => `
+        <div class="edition-item ${e.edition_id === (selectId || currentEdition) ? 'active' : ''}" data-id="${e.edition_id}">
+          <div class="edition-id">${e.edition_id} • ${e.date_range_label}</div>
+          <div class="edition-meta">${e.slide_count} slide • ${e.theme}</div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.edition-item').forEach(el => {
+        el.addEventListener('click', () => selectEdition(el.dataset.id));
+      });
+
+      const target = selectId || (currentEdition && eds.some(e => e.edition_id === currentEdition) ? currentEdition : eds[0].edition_id);
+      await selectEdition(target);
+    }
+
+    async function selectEdition(editionId) {
+      currentEdition = editionId;
+      document.querySelectorAll('.edition-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.id === editionId);
+      });
+
+      const plan = await api(`/api/editions/${editionId}`);
+      currentPlan = plan;
+      activeSlideIdx = 0;
+
+      document.getElementById('empty-state').classList.add('hidden');
+      document.getElementById('preview-content').classList.remove('hidden');
+      document.getElementById('ed-title').textContent = `Edisi ${plan.edition_id} — ${plan.date_range_label}`;
+      document.getElementById('ed-subtitle').textContent = `Tema: ${plan.theme} • Mesin Penulis: ${plan.writer_mode} • ${plan.slides.length} Slide Carousel`;
+      document.getElementById('mock-handle').textContent = plan.brand?.handle || '@radarproperti.id';
+      document.getElementById('caption-preview').textContent = plan.caption || '';
+
+      renderPreviewStage();
+      renderEditorTab();
+      await loadNewsTab(editionId);
+    }
+
+    function renderPreviewStage() {
+      const slides = currentPlan.rendered_slides || [];
+      if (!slides.length) return;
+      const bust = `?t=${Date.now()}`;
+      const img = document.getElementById('active-slide-img');
+      img.src = `/output/${currentEdition}/${slides[activeSlideIdx]}${bust}`;
+      document.getElementById('mock-counter').textContent =
+        `${String(activeSlideIdx + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+
+      const strip = document.getElementById('thumb-strip');
+      strip.innerHTML = slides.map((s, i) => `
+        <img class="thumb ${i === activeSlideIdx ? 'active' : ''}" src="/output/${currentEdition}/${s}${bust}" data-idx="${i}" />
+      `).join('');
+      strip.querySelectorAll('.thumb').forEach(t => {
+        t.addEventListener('click', () => {
+          activeSlideIdx = Number(t.dataset.idx);
+          renderPreviewStage();
+        });
+      });
+
+      const storyPanel = document.getElementById('story-card-panel');
+      if (currentPlan.rendered_story) {
+        storyPanel.classList.remove('hidden');
+        document.getElementById('story-preview-img').src = `/output/${currentEdition}/${currentPlan.rendered_story}${bust}`;
+      } else {
+        storyPanel.classList.add('hidden');
+      }
+    }
+
+    function renderEditorTab() {
+      document.getElementById('edit-theme').value = currentPlan.theme || 'editorial_luxury';
+      document.getElementById('edit-caption').value = currentPlan.caption || '';
+      const container = document.getElementById('slides-editor-list');
+      container.innerHTML = currentPlan.slides.map((s, i) => {
+        let extra = '';
+        if (s.type === 'cover') {
+          extra = `<label>Subheadline</label><textarea class="ed-sub" data-i="${i}" rows="2">${s.subheadline || ''}</textarea>`;
+        } else if (s.type === 'story') {
+          extra = `
+            <label>Kategori</label><input type="text" class="ed-cat" data-i="${i}" value="${(s.category || '').replace(/"/g, '&quot;')}" />
+            <label>Poin Ringkas (1 baris per poin)</label><textarea class="ed-bullets" data-i="${i}" rows="3">${(s.bullets || []).join('\n')}</textarea>
+            <label>Inti Dampak (Takeaway)</label><input type="text" class="ed-take" data-i="${i}" value="${(s.takeaway || '').replace(/"/g, '&quot;')}" />
+          `;
+        } else if (s.type === 'cta') {
+          extra = `<label>Pertanyaan Interaksi</label><textarea class="ed-question" data-i="${i}" rows="2">${s.question || ''}</textarea>`;
+        }
+        return `
+          <div class="editor-slide-card">
+            <div class="card-title">Slide ${s.index} (${s.type.toUpperCase()})</div>
+            <label>Headline</label>
+            <input type="text" class="ed-head" data-i="${i}" value="${(s.headline || '').replace(/"/g, '&quot;')}" />
+            ${extra}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadNewsTab(editionId) {
+      const data = await api(`/api/editions/${editionId}/news`);
+      const arts = data.articles || [];
+      document.getElementById('news-list').innerHTML = arts.map((a, idx) => `
+        <div class="news-item">
+          <div style="margin-bottom:6px;">
+            <span class="pill">#${idx + 1} • ${a.category}</span>
+            <span class="pill">Skor ${a.score}</span>
+            <span style="font-size:12px;color:var(--muted);">${a.source} • ${a.published_at}</span>
+          </div>
+          <div style="font-weight:700;font-size:15px;margin-bottom:6px;">${a.clean_title}</div>
+          <a href="${a.url}" target="_blank" style="font-size:12px;">Buka berita asli ↗</a>
+        </div>
+      `).join('') || '<div class="card">Tidak ada data berita mentah.</div>';
+    }
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      if (!currentPlan) return;
+      const n = currentPlan.rendered_slides.length;
+      activeSlideIdx = (activeSlideIdx - 1 + n) % n;
+      renderPreviewStage();
+    });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (!currentPlan) return;
+      const n = currentPlan.rendered_slides.length;
+      activeSlideIdx = (activeSlideIdx + 1) % n;
+      renderPreviewStage();
+    });
+
+    document.getElementById('btn-generate').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-generate');
+      btn.disabled = true;
+      btn.textContent = '⏳ Mengambil berita & merender...';
+      try {
+        const res = await api('/api/generate', {
+          method: 'POST',
+          body: JSON.stringify({
+            theme: document.getElementById('gen-theme').value,
+            language: document.getElementById('gen-lang').value,
+            max_stories: Number(document.getElementById('gen-stories').value),
+            ignore_history: document.getElementById('gen-ignore-hist').checked,
+          }),
+        });
+        if (!res.ok) throw new Error(res.error || 'Gagal generate');
+        showToast(`Edisi ${res.edition_id} berhasil dibuat!`);
+        await refreshEditions(res.edition_id);
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '⚡ Generate dari Berita Terbaru';
+      }
+    });
+
+    document.getElementById('btn-save-render').addEventListener('click', async () => {
+      if (!currentPlan) return;
+      document.querySelectorAll('.ed-head').forEach(el => {
+        currentPlan.slides[Number(el.dataset.i)].headline = el.value;
+      });
+      document.querySelectorAll('.ed-sub').forEach(el => {
+        currentPlan.slides[Number(el.dataset.i)].subheadline = el.value;
+      });
+      document.querySelectorAll('.ed-cat').forEach(el => {
+        currentPlan.slides[Number(el.dataset.i)].category = el.value;
+      });
+      document.querySelectorAll('.ed-bullets').forEach(el => {
+        currentPlan.slides[Number(el.dataset.i)].bullets = el.value.split('\n').map(x => x.trim()).filter(Boolean);
+      });
+      document.querySelectorAll('.ed-take').forEach(el => {
+        currentPlan.slides[Number(el.dataset.i)].takeaway = el.value;
+      });
+      document.querySelectorAll('.ed-question').forEach(el => {
+        currentPlan.slides[Number(el.dataset.i)].question = el.value;
+      });
+      currentPlan.theme = document.getElementById('edit-theme').value;
+      currentPlan.caption = document.getElementById('edit-caption').value;
+
+      const btn = document.getElementById('btn-save-render');
+      btn.disabled = true;
+      btn.textContent = '⏳ Merender ulang PNG...';
+      try {
+        const res = await api(`/api/editions/${currentEdition}/save`, {
+          method: 'POST',
+          body: JSON.stringify({
+            theme: currentPlan.theme,
+            slides: currentPlan.slides,
+            caption: currentPlan.caption,
+          }),
+        });
+        if (!res.ok) throw new Error(res.error || 'Gagal menyimpan');
+        showToast('Slide & PNG berhasil dirender ulang!');
+        await selectEdition(currentEdition);
+      } catch (e) {
+        showToast('Error: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Simpan & Render Ulang PNG';
+      }
+    });
+
+    document.getElementById('btn-copy-caption').addEventListener('click', async () => {
+      if (!currentPlan) return;
+      await navigator.clipboard.writeText(currentPlan.caption || '');
+      showToast('Caption disalin ke clipboard!');
+    });
+
+    document.getElementById('btn-download-zip').addEventListener('click', () => {
+      if (!currentEdition) return;
+      window.location.href = `/api/editions/${currentEdition}/download`;
+    });
+
+    async function triggerPublish(dryRun) {
+      if (!currentEdition) return;
+      const out = document.getElementById('publish-output');
+      out.textContent = dryRun ? 'Memeriksa kredensial & URL...' : 'Mengirim carousel ke Instagram Graph API...';
+      const res = await api(`/api/editions/${currentEdition}/publish`, {
+        method: 'POST',
+        body: JSON.stringify({ dry_run: dryRun }),
+      });
+      out.textContent = JSON.stringify(res, null, 2);
+    }
+
+    document.getElementById('btn-dry-publish').addEventListener('click', () => triggerPublish(true));
+    document.getElementById('btn-live-publish').addEventListener('click', () => {
+      if (confirm('Yakin langsung publish carousel ini ke akun Instagram live?')) triggerPublish(false);
+    });
+
+    document.getElementById('btn-save-cfg').addEventListener('click', async () => {
+      await api('/api/config', {
+        method: 'POST',
+        body: JSON.stringify({
+          brand: {
+            name: document.getElementById('cfg-brand-name').value,
+            handle: document.getElementById('cfg-brand-handle').value,
+            tagline: document.getElementById('cfg-brand-tagline').value,
+            website: document.getElementById('cfg-brand-website').value,
+          },
+          schedule: {
+            day_of_week: document.getElementById('cfg-sched-day').value,
+            time: document.getElementById('cfg-sched-time').value,
+          },
+        }),
+      });
+      showToast('Pengaturan disimpan!');
+      await loadConfigUI();
+    });
+
+    let workflowsCache = {};
+    let activeWorkflowKey = 'n8n';
+
+    async function loadWorkflowsUI() {
+      workflowsCache = await api('/api/integrations');
+      renderWorkflowViewer(activeWorkflowKey);
+    }
+
+    function renderWorkflowViewer(key) {
+      activeWorkflowKey = key;
+      const wf = workflowsCache[key];
+      if (!wf) return;
+      document.querySelectorAll('.wf-btn').forEach(b => {
+        b.style.borderColor = b.dataset.wf === key ? 'var(--accent)' : 'var(--border)';
+      });
+      document.getElementById('wf-json-title').textContent = `${wf.rel_path} (${wf.nodes.length} Node Aktif)`;
+      document.getElementById('wf-node-flow').innerHTML = wf.nodes.map((n, idx) => `
+        <span style="padding:7px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-size:12px;">
+          <b>${idx + 1}. ${n.name}</b> <span style="color:var(--muted);">(${n.type.replace('n8n-nodes-base.', '')})</span>
+        </span>${idx < wf.nodes.length - 1 ? '<span style="color:var(--accent);font-weight:800;">→</span>' : ''}
+      `).join('');
+      document.getElementById('wf-json-viewer').textContent = JSON.stringify(wf.json, null, 2);
+    }
+
+    document.querySelectorAll('.wf-btn').forEach(btn => {
+      btn.addEventListener('click', () => renderWorkflowViewer(btn.dataset.wf));
+    });
+
+    document.getElementById('btn-copy-wf-json').addEventListener('click', async () => {
+      const wf = workflowsCache[activeWorkflowKey];
+      if (!wf) return;
+      await navigator.clipboard.writeText(JSON.stringify(wf.json, null, 2));
+      showToast(`${wf.filename} disalin ke clipboard!`);
+    });
+
+    document.getElementById('btn-dl-wf-json').addEventListener('click', () => {
+      const wf = workflowsCache[activeWorkflowKey];
+      if (!wf) return;
+      const blob = new Blob([JSON.stringify(wf.json, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = wf.filename;
+      a.click();
+    });
+
+    (async () => {
+      await loadConfigUI();
+      await loadWorkflowsUI();
+      await refreshEditions();
+    })();
+  </script>
+</body>
+</html>

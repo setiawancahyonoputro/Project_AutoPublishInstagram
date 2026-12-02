@@ -1,0 +1,321 @@
+{
+  "name": "Pembuat Postingan IG Properti Mingguan (n8n + Flowise + Render API)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Trigger & Pengambilan Multi-Feed RSS\nBerjalan otomatis setiap Senin pukul 08:00 WIB. Mengambil 3 feed berita properti Indonesia (Pasar Hunian, KPR/FLPP, & Investasi) lalu menggabungkannya.",
+        "height": 220,
+        "width": 540,
+        "color": 4
+      },
+      "id": "note-stage-1",
+      "name": "Sticky Note - Stage 1 & 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [100, 40]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Filter 7 Hari, Scoring, & Anti-Duplikat\n- Buang berita > 7 hari & noise non-properti\n- Cek staticData agar berita minggu lalu tidak terulang\n- Deduplikasi judul mirip lintas media\n- Ranking berdasarkan keyword KPR/PPN DTP/FLPP & media tier-1",
+        "height": 240,
+        "width": 440,
+        "color": 6
+      },
+      "id": "note-stage-3",
+      "name": "Sticky Note - Stage 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [700, 40]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Penulis Editorial AI (Flowise / OpenAI)\nJika env FLOWISE_CHATFLOW_URL diisi, panggil Flowise Chatflow; jika tidak, gunakan OpenAI API. Output dinormalisasi menjadi JSON 7 slide + caption IG.",
+        "height": 240,
+        "width": 620,
+        "color": 5
+      },
+      "id": "note-stage-4",
+      "name": "Sticky Note - Stage 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1200, 40]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Render PNG 1080x1350 & Auto-Publish IG\nMengirim post_plan ke Studio Render API lokal, lalu bercabang: Auto-Publish via Meta Instagram Graph API atau kirim notifikasi review ke tim.",
+        "height": 240,
+        "width": 640,
+        "color": 3
+      },
+      "id": "note-stage-5",
+      "name": "Sticky Note - Stage 5 & 6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1880, 40]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "schedule-weekly-trigger",
+      "name": "Every Monday 08:00 WIB",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [120, 440]
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=(%22pasar+properti%22+OR+%22harga+rumah%22+OR+%22industri+properti%22+OR+perumahan+OR+apartemen)+when:7d+(site:kontan.co.id+OR+site:kompas.com+OR+site:cnbcindonesia.com+OR+site:detik.com+OR+site:bisnis.com)&hl=id&gl=ID&ceid=ID:id"
+      },
+      "id": "rss-market",
+      "name": "RSS 1: Pasar Properti & Hunian",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [340, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=(KPR+OR+FLPP+OR+%22KUR+Perumahan%22+OR+%22PPN+DTP%22+OR+%22rumah+subsidi%22+OR+%22suku+bunga+KPR%22)+when:7d&hl=id&gl=ID&ceid=ID:id"
+      },
+      "id": "rss-kpr",
+      "name": "RSS 2: KPR, FLPP & Kebijakan",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [340, 440]
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=(%22investasi+properti%22+OR+%22pengembang+properti%22+OR+%22developer+properti%22+OR+%22kawasan+industri%22+OR+TOD+properti)+when:7d&hl=id&gl=ID&ceid=ID:id"
+      },
+      "id": "rss-invest",
+      "name": "RSS 3: Investasi & Pengembang",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [340, 580]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "merge-rss-feeds",
+      "name": "Merge All RSS Feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [580, 440]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nstaticData.seenUrls = staticData.seenUrls || [];\nconst seenUrlSet = new Set(staticData.seenUrls);\n\nconst now = Date.now();\nconst cutoff = now - 7 * 24 * 60 * 60 * 1000;\nconst blocklist = [\n  'developer academy', 'apple developer', 'software developer', 'game developer',\n  'polsek', 'polres', 'kamtibmas', 'pencurian', 'korupsi', 'penganiayaan', 'bullying'\n];\nconst tier1 = ['kontan', 'kompas', 'cnbc', 'detik', 'bisnis', 'katadata', 'rumah123', 'investor'];\nconst signalWeights = {\n  'pasar properti': 2.4, 'harga rumah': 2.3, 'kpr': 2.4, 'suku bunga': 2.2,\n  'flpp': 2.3, 'ppn dtp': 2.4, 'rumah subsidi': 2.1, 'apartemen': 1.8,\n  'properti': 1.7, 'investasi properti': 2.2, 'developer properti': 2.0, 'tod': 1.5\n};\nconst stopwords = new Set(['dan', 'di', 'ke', 'dari', 'yang', 'untuk', 'pada', 'ini', 'dengan', 'foto', 'video']);\n\nfunction tokenize(txt) {\n  return new Set(\n    txt.toLowerCase().replace(/[^a-z0-9\\s]/g, ' ').split(/\\s+/)\n      .filter(w => w.length > 2 && !stopwords.has(w))\n  );\n}\n\nfunction isDup(toks, prevSets) {\n  for (const prev of prevSets) {\n    let inter = 0;\n    for (const t of toks) if (prev.has(t)) inter++;\n    const union = toks.size + prev.size - inter;\n    const jaccard = union ? inter / union : 0;\n    const overlap = Math.min(toks.size, prev.size) ? inter / Math.min(toks.size, prev.size) : 0;\n    if (jaccard >= 0.42 || overlap >= 0.6) return true;\n  }\n  return false;\n}\n\nfunction classify(text) {\n  const l = text.toLowerCase();\n  if (/(kpr|suku bunga|cicilan|flpp|kur |tapera|btn|bsi)/.test(l)) return 'KPR & PEMBIAYAAN';\n  if (/(ppn|pajak|regulasi|aturan|menteri|subsidi)/.test(l)) return 'KEBIJAKAN & REGULASI';\n  if (/(investasi|komersial|kawasan industri|retail|emiten)/.test(l)) return 'INVESTASI & KOMERSIAL';\n  if (/(tol|tod|lrt|mrt|ikn|infrastruktur)/.test(l)) return 'INFRASTRUKTUR & KAWASAN';\n  return 'PASAR HUNIAN';\n}\n\nconst scored = [];\nfor (const item of $input.all().map(i => i.json)) {\n  const rawTitle = (item.title || '').trim();\n  const link = (item.link || '').trim();\n  if (!rawTitle || !link || seenUrlSet.has(link)) continue;\n\n  const pubMs = new Date(item.pubDate || item.isoDate || 0).getTime();\n  if (!pubMs || pubMs < cutoff) continue;\n\n  const isMediaOnly = /^(foto|video)\\s*:/i.test(rawTitle) || /\\s+-\\s+foto$/i.test(rawTitle);\n  let cleanTitle = rawTitle.replace(/^(foto|video)\\s*:\\s*/i, '').replace(/\\s+-\\s+foto$/i, '').trim();\n  let source = 'Media Properti';\n  if (cleanTitle.includes(' - ')) {\n    const idx = cleanTitle.lastIndexOf(' - ');\n    const tail = cleanTitle.slice(idx + 3).replace(/^[-|: ]+|[-|: ]+$/g, '');\n    if (tail && tail.length <= 45) {\n      source = tail;\n      cleanTitle = cleanTitle.slice(0, idx).replace(/^[-|: ]+|[-|: ]+$/g, '');\n    }\n  }\n\n  const lower = cleanTitle.toLowerCase();\n  if (blocklist.some(b => lower.includes(b))) continue;\n\n  let score = 1.0;\n  let matches = 0;\n  for (const [kw, w] of Object.entries(signalWeights)) {\n    if (lower.includes(kw)) { score += w; matches++; }\n  }\n  if (matches === 0) continue;\n  if (tier1.some(t => source.toLowerCase().includes(t))) score += 1.6;\n  const ageHours = Math.max(0, (now - pubMs) / 3600000);\n  score += Math.max(0, 2.0 - ageHours / 84);\n  if (isMediaOnly) score -= 1.25;\n\n  scored.push({\n    title: rawTitle,\n    clean_title: cleanTitle,\n    source,\n    url: link,\n    published_at: item.pubDate || item.isoDate,\n    category: classify(cleanTitle),\n    score: Number(score.toFixed(3))\n  });\n}\n\nscored.sort((a, b) => b.score - a.score);\n\nconst selected = [];\nconst seenTokenSets = [];\nfor (const art of scored) {\n  const toks = tokenize(art.clean_title);\n  if (isDup(toks, seenTokenSets)) continue;\n  seenTokenSets.push(toks);\n  selected.push(art);\n  if (selected.length >= 4) break;\n}\n\nconst nowDate = new Date();\nconst jan1 = new Date(nowDate.getFullYear(), 0, 1);\nconst week = Math.ceil((((nowDate - jan1) / 86400000) + jan1.getDay() + 1) / 7);\nconst editionId = `${nowDate.getFullYear()}-W${String(week).padStart(2, '0')}`;\n\nreturn [{ json: { edition_id: editionId, count: selected.length, articles: selected } }];"
+      },
+      "id": "filter-dedup-rank",
+      "name": "Filter 7d, Dedup & Rank Top 4",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 440]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.count }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "check-has-news",
+      "name": "Has Fresh Stories?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1020, 440]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $env.FLOWISE_CHATFLOW_URL || '' }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "route-flowise-or-openai",
+      "name": "Use Flowise Chatflow?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1240, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.FLOWISE_CHATFLOW_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ question: 'Buat JSON konten Carousel IG Properti Mingguan dari berita berikut', overrideConfig: { promptValues: { news_json: JSON.stringify($json.articles), date_range: $json.edition_id, brand_handle: '@radarproperti.id' } } }) }}"
+      },
+      "id": "call-flowise-writer",
+      "name": "Flowise: Property IG Writer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1480, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.4, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: 'Kamu Editor Instagram Properti Indonesia. Kembalikan JSON valid berisi cover_kicker, cover_headline, cover_subheadline, cover_tags, story_cards (category, headline, bullets[2], takeaway, source_label), insight_title, insight_points[3], cta_headline, cta_question, caption_hook, caption_body, caption_cta, hashtags.' }, { role: 'user', content: 'Susun konten IG edisi ' + $json.edition_id + ' dari berita berikut: ' + JSON.stringify($json.articles) } ] }) }}"
+      },
+      "id": "call-openai-writer",
+      "name": "OpenAI: Property IG Writer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1480, 540]
+    },
+    {
+      "parameters": {
+        "jsCode": "const upstream = $('Filter 7d, Dedup & Rank Top 4').first().json;\nconst rawResp = $input.first().json;\n\nlet textPayload = '';\nif (rawResp.json && typeof rawResp.json === 'object') {\n  textPayload = JSON.stringify(rawResp.json);\n} else if (rawResp.text) {\n  textPayload = rawResp.text;\n} else if (rawResp.choices && rawResp.choices[0]) {\n  textPayload = rawResp.choices[0].message.content;\n}\n\ntextPayload = String(textPayload).replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '').trim();\nconst parsed = JSON.parse(textPayload);\n\nconst stories = parsed.story_cards || [];\nconst totalSlides = 1 + stories.length + 2;\nconst slides = [\n  {\n    index: 1,\n    total: totalSlides,\n    type: 'cover',\n    kicker: parsed.cover_kicker || `EDISI MINGGUAN • ${upstream.edition_id}`,\n    headline: parsed.cover_headline || 'Update Properti Mingguan',\n    subheadline: parsed.cover_subheadline || 'Intisari berita properti & KPR terbaru minggu ini.',\n    tags: (parsed.cover_tags || ['KPR', 'HUNIAN', 'INVESTASI']).slice(0, 3),\n    swipe_label: 'GESER UNTUK INTISARI →'\n  }\n];\n\nstories.forEach((card, i) => {\n  const srcArt = upstream.articles[i] || {};\n  slides.push({\n    index: i + 2,\n    total: totalSlides,\n    type: 'story',\n    story_number: String(i + 1).padStart(2, '0'),\n    category: card.category || srcArt.category || 'PASAR HUNIAN',\n    headline: card.headline || srcArt.clean_title,\n    bullets: (card.bullets || []).slice(0, 3),\n    takeaway: card.takeaway || '',\n    source_label: card.source_label || `${srcArt.source || 'Media'}`,\n    source_url: srcArt.url || ''\n  });\n});\n\nslides.push({\n  index: totalSlides - 1,\n  total: totalSlides,\n  type: 'insight',\n  kicker: 'ANALISIS MINGGUAN',\n  headline: parsed.insight_title || 'Apa Artinya Buat Kamu Minggu Ini?',\n  points: (parsed.insight_points || []).slice(0, 3)\n});\n\nslides.push({\n  index: totalSlides,\n  total: totalSlides,\n  type: 'cta',\n  kicker: '@radarproperti.id',\n  headline: parsed.cta_headline || 'Simpan Rangkuman Ini!',\n  question: parsed.cta_question || 'Berita mana yang paling relevan buatmu?',\n  footer_cta: 'Simpan & bagikan ke teman yang lagi cari rumah!'\n});\n\nconst tags = (parsed.hashtags || ['#BeritaProperti', '#InfoKPR', '#InvestasiProperti']).join(' ');\nconst caption = `${parsed.caption_hook || ''}\\n\\n${parsed.caption_body || ''}\\n\\n${parsed.caption_cta || ''}\\n\\n${tags}`.trim().slice(0, 2180);\n\n// Simpan URL yang terpakai ke staticData agar minggu depan tidak berulang\nconst staticData = $getWorkflowStaticData('global');\nstaticData.seenUrls = [...new Set([...(staticData.seenUrls || []), ...upstream.articles.map(a => a.url)])].slice(-120);\n\nreturn [{\n  json: {\n    edition_id: upstream.edition_id,\n    post_plan: {\n      edition_id: upstream.edition_id,\n      date_range_label: upstream.edition_id,\n      language: 'id',\n      theme: 'editorial_luxury',\n      writer_mode: 'n8n+flowise',\n      brand: { name: 'Radar Properti', handle: '@radarproperti.id', tagline: 'Intisari Berita Properti & KPR Mingguan', website: 'radarproperti.id' },\n      slides,\n      story_slide: {\n        kicker: `EDISI BARU • ${upstream.edition_id}`,\n        headline: slides[0].headline,\n        highlights: stories.slice(0, 3).map((c, idx) => `0${idx + 1}. ${c.headline}`),\n        cta: 'Cek Carousel Terbaru di Feed ↑'\n      },\n      caption,\n      sources: upstream.articles\n    }\n  }\n}];"
+      },
+      "id": "normalize-post-plan",
+      "name": "Normalize Post Plan & Save History",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8787/api/render-external",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ edition_id: $json.edition_id, post_plan: $json.post_plan }) }}"
+      },
+      "id": "render-local-studio",
+      "name": "Render 1080x1350 PNGs (Studio API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1960, 420]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $env.IG_AUTO_PUBLISH || 'false' }}",
+              "operation": "equals",
+              "value2": "true"
+            }
+          ]
+        }
+      },
+      "id": "check-auto-publish",
+      "name": "Auto-Publish to IG?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2180, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:8787/api/editions/{{ $json.edition_id }}/publish",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"dry_run\": false }"
+      },
+      "id": "publish-ig-graph",
+      "name": "Publish Carousel via IG Graph API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2420, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFY_WEBHOOK_URL || 'https://example.com/webhook' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ edition_id: $json.edition_id, slides: $json.render.slides, preview_url: 'http://127.0.0.1:8787/', text: 'Carousel Properti Mingguan ' + $json.edition_id + ' siap direview!' }) }}"
+      },
+      "id": "notify-team-review",
+      "name": "Notify Team for Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2420, 540]
+    }
+  ],
+  "connections": {
+    "Every Monday 08:00 WIB": {
+      "main": [
+        [
+          { "node": "RSS 1: Pasar Properti & Hunian", "type": "main", "index": 0 },
+          { "node": "RSS 2: KPR, FLPP & Kebijakan", "type": "main", "index": 0 },
+          { "node": "RSS 3: Investasi & Pengembang", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "RSS 1: Pasar Properti & Hunian": {
+      "main": [[{ "node": "Merge All RSS Feeds", "type": "main", "index": 0 }]]
+    },
+    "RSS 2: KPR, FLPP & Kebijakan": {
+      "main": [[{ "node": "Merge All RSS Feeds", "type": "main", "index": 1 }]]
+    },
+    "RSS 3: Investasi & Pengembang": {
+      "main": [[{ "node": "Merge All RSS Feeds", "type": "main", "index": 2 }]]
+    },
+    "Merge All RSS Feeds": {
+      "main": [[{ "node": "Filter 7d, Dedup & Rank Top 4", "type": "main", "index": 0 }]]
+    },
+    "Filter 7d, Dedup & Rank Top 4": {
+      "main": [[{ "node": "Has Fresh Stories?", "type": "main", "index": 0 }]]
+    },
+    "Has Fresh Stories?": {
+      "main": [
+        [{ "node": "Use Flowise Chatflow?", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Use Flowise Chatflow?": {
+      "main": [
+        [{ "node": "Flowise: Property IG Writer", "type": "main", "index": 0 }],
+        [{ "node": "OpenAI: Property IG Writer", "type": "main", "index": 0 }]
+      ]
+    },
+    "Flowise: Property IG Writer": {
+      "main": [[{ "node": "Normalize Post Plan & Save History", "type": "main", "index": 0 }]]
+    },
+    "OpenAI: Property IG Writer": {
+      "main": [[{ "node": "Normalize Post Plan & Save History", "type": "main", "index": 0 }]]
+    },
+    "Normalize Post Plan & Save History": {
+      "main": [[{ "node": "Render 1080x1350 PNGs (Studio API)", "type": "main", "index": 0 }]]
+    },
+    "Render 1080x1350 PNGs (Studio API)": {
+      "main": [[{ "node": "Auto-Publish to IG?", "type": "main", "index": 0 }]]
+    },
+    "Auto-Publish to IG?": {
+      "main": [
+        [{ "node": "Publish Carousel via IG Graph API", "type": "main", "index": 0 }],
+        [{ "node": "Notify Team for Review", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
